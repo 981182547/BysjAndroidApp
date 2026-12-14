@@ -19,10 +19,6 @@ class _HomeScreenState extends State<HomeScreen> {
   int _chartIdx = 0; // 0=温度, 1=烟雾, 2=CO, 3=称重
 
   late ThresholdConfig _editCfg;
-  late TextEditingController _hostCtrl;
-  late TextEditingController _portCtrl;
-  late TextEditingController _uidCtrl;
-  late TextEditingController _topicCtrl;
 
   AppState get state => widget.state;
 
@@ -30,10 +26,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _editCfg = state.thresholds.copy();
-    _hostCtrl = TextEditingController(text: state.host);
-    _portCtrl = TextEditingController(text: state.port.toString());
-    _uidCtrl = TextEditingController(text: state.uid);
-    _topicCtrl = TextEditingController(text: state.topic);
     state.addListener(_onStateChanged);
   }
 
@@ -46,10 +38,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     state.removeListener(_onStateChanged);
-    _hostCtrl.dispose();
-    _portCtrl.dispose();
-    _uidCtrl.dispose();
-    _topicCtrl.dispose();
     super.dispose();
   }
 
@@ -72,16 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('高铁货运车厢监测'),
-            Text(
-              'STM32 + ESP-01S 巴法云 TCP',
-              style: TextStyle(fontSize: 11, color: AppColors.textLo),
-            ),
-          ],
-        ),
+        title: const Text('高铁货运车厢监测'),
         actions: [
           _buildConnPill(),
           const SizedBox(width: 12),
@@ -119,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),
             selectedIcon: Icon(Icons.settings),
-            label: '阈值配置',
+            label: '阈值设置',
           ),
         ],
       ),
@@ -584,8 +563,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
         // 车门模拟舵机三档控制
         _sectionCard(
-          title: '车门模拟舵机 (PA6)',
-          subtitle: '无行程开关方案：通过舵机角度模拟开门 / 未关严故障 / 锁闭',
+          title: '车门状态控制',
+          subtitle: '切换开门 / 未关严 / 锁闭状态',
           child: Row(
             children: [
               _doorBtn('开门 0°', 0, t.doorState == 0),
@@ -601,12 +580,12 @@ class _HomeScreenState extends State<HomeScreen> {
         // 四路执行器独立开关
         _sectionCard(
           title: '执行器远程控制',
-          subtitle: '受巴法云单主题双向控制，新安全报警到来时自动让位于联锁保护',
+          subtitle: '有新安全报警时自动切回联锁保护',
           child: Column(
             children: [
               _switchRow(
                 icon: Icons.wind_power,
-                title: '排风扇继电器 (PA5)',
+                title: '排风扇',
                 subtitle: '通风降温 / 排放有害气体',
                 value: t.fanOn,
                 onChanged: (v) => state.sendCommand('fan=${v ? 1 : 0}'),
@@ -614,7 +593,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const Divider(height: 16),
               _switchRow(
                 icon: Icons.power_settings_new,
-                title: '主电源联锁继电器 (PA7)',
+                title: '主电源联锁继电器',
                 subtitle: '车厢内部负载供电（火情/气体超标自动切断）',
                 value: t.powerOn,
                 onChanged: (v) => state.sendCommand('pwr=${v ? 1 : 0}'),
@@ -622,7 +601,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const Divider(height: 16),
               _switchRow(
                 icon: Icons.notifications_active_outlined,
-                title: '有源蜂鸣器 (PB8)',
+                title: '蜂鸣器',
                 subtitle: '声报警输出',
                 value: t.buzzerOn,
                 onChanged: (v) => state.sendCommand('beep=${v ? 1 : 0}'),
@@ -630,7 +609,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const Divider(height: 16),
               _switchRow(
                 icon: Icons.lightbulb_outline,
-                title: '红色警示灯 (PB9)',
+                title: '警示灯',
                 subtitle: '光报警输出',
                 value: t.warnLedOn,
                 onChanged: (v) => state.sendCommand('led=${v ? 1 : 0}'),
@@ -716,14 +695,14 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ==================== Tab 3: 阈值与云端配置 ====================
+  // ==================== Tab 3: 阈值设置 ====================
   Widget _buildSettingsTab() {
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
       children: [
         _sectionCard(
-          title: '报警阈值在线下发（掉电存入 STM32 Flash）',
-          subtitle: '拖动滑块后点击“下发到车厢”，立即生效并持久化保存',
+          title: '报警阈值设置',
+          subtitle: '拖动滑块后点击“下发到车厢”，掉电自动保存',
           child: Column(
             children: [
               _sliderItem(
@@ -754,7 +733,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 (v) => setState(() => _editCfg.humiMax = v.roundToDouble()),
               ),
               _sliderItem(
-                '烟雾上限 (MQ-2)',
+                '烟雾上限',
                 '${_editCfg.smokeMax} ppm',
                 _editCfg.smokeMax.toDouble(),
                 50,
@@ -763,7 +742,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 (v) => setState(() => _editCfg.smokeMax = v.round()),
               ),
               _sliderItem(
-                '一氧化碳上限 (MQ-7)',
+                '一氧化碳上限',
                 '${_editCfg.coMax} ppm',
                 _editCfg.coMax.toDouble(),
                 10,
@@ -772,7 +751,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 (v) => setState(() => _editCfg.coMax = v.round()),
               ),
               _sliderItem(
-                '载重上限 (HX711)',
+                '载重上限',
                 '${_editCfg.weightMaxG} g',
                 _editCfg.weightMaxG.toDouble(),
                 100,
@@ -805,7 +784,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: OutlinedButton(
                       onPressed: () {
                         state.sendCommand('sync=1');
-                        _toast('已请求设备上报当前阈值');
+                        _toast('已请求同步设备参数');
                       },
                       child: const Text('同步设备参数'),
                     ),
@@ -821,7 +800,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         if (state.sendThresholds(_editCfg)) {
                           _toast('阈值已下发到车厢并保存');
                         } else {
-                          _toast('未连接巴法云，下发失败');
+                          _toast('设备未在线，下发失败');
                         }
                       },
                       child: const Text('下发到车厢'),
@@ -830,69 +809,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // 巴法云接入配置
-        _sectionCard(
-          title: '巴法云 TCP 接入配置',
-          subtitle: '默认已预填主题 gaotiechexiang，可按需修改后重连',
-          child: Column(
-            children: [
-              _textField(_hostCtrl, '服务器地址'),
-              const SizedBox(height: 8),
-              _textField(_portCtrl, 'TCP 端口', isNumber: true),
-              const SizedBox(height: 8),
-              _textField(_uidCtrl, '巴法云私钥 UID'),
-              const SizedBox(height: 8),
-              _textField(_topicCtrl, '主题 Topic'),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonal(
-                  onPressed: () async {
-                    final port = int.tryParse(_portCtrl.text.trim()) ?? 8344;
-                    await state.saveCloudConfig(
-                      newHost: _hostCtrl.text,
-                      newPort: port,
-                      newUid: _uidCtrl.text,
-                      newTopic: _topicCtrl.text,
-                    );
-                    _toast('已保存并重新连接巴法云');
-                  },
-                  child: const Text('保存配置并重连'),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // 通信日志
-        _sectionCard(
-          title: '通信日志（最近 ${state.logs.length} 条）',
-          subtitle: '用于调试查看 TCP 连接状态与上下行指令',
-          child: SizedBox(
-            height: 150,
-            child: state.logs.isEmpty
-                ? const Center(
-                    child: Text('暂无日志', style: TextStyle(color: AppColors.textLo, fontSize: 12)),
-                  )
-                : ListView.builder(
-                    itemCount: state.logs.length,
-                    itemBuilder: (_, idx) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Text(
-                        state.logs[idx],
-                        style: const TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 11,
-                          color: AppColors.textLo,
-                        ),
-                      ),
-                    ),
-                  ),
           ),
         ),
       ],
@@ -933,29 +849,6 @@ class _HomeScreenState extends State<HomeScreen> {
           onChanged: onChanged,
         ),
       ],
-    );
-  }
-
-  Widget _textField(TextEditingController ctrl, String label, {bool isNumber = false}) {
-    return TextField(
-      controller: ctrl,
-      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      style: const TextStyle(fontSize: 13, color: AppColors.textHi),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(fontSize: 12, color: AppColors.textLo),
-        isDense: true,
-        filled: true,
-        fillColor: AppColors.surfaceHi,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-      ),
     );
   }
 
