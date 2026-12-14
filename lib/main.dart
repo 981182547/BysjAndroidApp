@@ -6,15 +6,14 @@ import 'screens/home_screen.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     systemNavigationBarColor: AppColors.surface,
     statusBarIconBrightness: Brightness.light,
   ));
-  final state = await AppState.create();
-  runApp(FreightMonitorApp(state: state));
+  runApp(FreightMonitorApp(state: AppState()));
 }
 
 class FreightMonitorApp extends StatefulWidget {
@@ -38,7 +37,7 @@ class _FreightMonitorAppState extends State<FreightMonitorApp> {
       topic: state.topic,
       onState: state.setConnState,
       onMessage: state.onCloudPayload,
-      onLog: state.addLog,
+      onLog: (_) {},
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       state.client?.connect();
