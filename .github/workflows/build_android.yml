@@ -50,14 +50,15 @@ jobs:
         shell: bash
         run: |
           for f in /tmp/build-split.log /tmp/build-universal.log; do
-            [ -f "$f" ] || continue
-            echo "================ $f 尾部 ================"
-            tail -c 5000 "$f"
+            if [ -f "$f" ]; then
+              echo "================ $f 尾部 ================"
+              tail -c 5000 "$f"
+            fi
           done
           msg=$(cat /tmp/build-*.log 2>/dev/null \
                 | grep -iE "^(FAILURE|error|\* What went wrong|Caused by)|error:|Exception|Unsupported|requires" \
-                | tail -25 | tr '\n' '~')
-          echo "::error::${msg:-未匹配到错误行，请查看日志尾部}"
+                | tail -25 | tr '\n' '~' || true)
+          echo "::error::${msg:-请查看上方对应失败步骤的日志}"
 
       - name: 列出产物
         run: ls -lh build/app/outputs/flutter-apk/
